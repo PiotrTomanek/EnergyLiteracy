@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Energy Literacy</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root { --ink: #1a1a1a; --ink-light: #666; --ink-faint: #e0e0e0; --bg: #f5f5f5; }
+        body { font-family: 'Space Grotesk', sans-serif; background: var(--bg); color: var(--ink); }
+        .app { max-width: 430px; margin: 0 auto; background: white; min-height: 100vh; }
+        
+        header { padding: 36px 20px 14px; }
+        header h1 { font-size: 22px; font-weight: 500; margin-bottom: 2px; }
+        header p { font-size: 12px; color: var(--ink-light); }
+        
+        .tabs { display: flex; gap: 6px; padding: 6px 16px 10px; border-bottom: 1px solid var(--ink-faint); overflow-x: auto; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab { padding: 5px 10px; border: 1px solid var(--ink-faint); border-radius: 16px; font-size: 11px; background: white; cursor: pointer; white-space: nowrap; font-family: inherit; }
+        .tab.active { background: var(--ink); color: white; border-color: var(--ink); }
+        
+        .section { display: none; padding: 16px; }
+        .section.active { display: block; }
+        
+        .card { border: 1px solid var(--ink-faint); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+        .card h3 { font-size: 14px; font-weight: 500; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .card .sym { font-family: 'IBM Plex Mono', monospace; font-size: 18px; width: 24px; }
+        .card p { font-size: 12px; color: var(--ink-light); line-height: 1.5; }
+        .card .formula { font-family: 'IBM Plex Mono', monospace; background: var(--bg); padding: 8px 10px; border-radius: 6px; margin-top: 10px; font-size: 11px; }
+        
+        .power-rel { border: 1px solid var(--ink-faint); border-radius: 10px; padding: 16px; margin-bottom: 10px; text-align: center; }
+        .power-rel h4 { font-size: 10px; color: var(--ink-light); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
+        .equation { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .unit-circle { width: 44px; height: 44px; border: 1.5px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 18px; }
+        .unit-circle.result { width: 52px; height: 52px; border-width: 2px; font-size: 22px; font-weight: 500; animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+        .op { font-family: 'IBM Plex Mono', monospace; font-size: 16px; color: var(--ink-light); }
+        .dots { display: flex; gap: 3px; }
+        .dots span { width: 4px; height: 4px; background: var(--ink); border-radius: 50%; animation: dot 0.6s ease-in-out infinite; }
+        .dots span:nth-child(2) { animation-delay: 0.15s; }
+        .dots span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes dot { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+        .unit-label { font-size: 9px; color: var(--ink-light); text-transform: uppercase; margin-top: 4px; letter-spacing: 0.5px; }
+        
+        .result-box { background: var(--bg); border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 12px; }
+        .result-box .num { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 500; }
+        .result-box .label { font-size: 12px; color: var(--ink-light); }
+        .breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ink-faint); }
+        .breakdown-item { text-align: center; }
+        .breakdown-item .v { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; }
+        .breakdown-item .l { font-size: 9px; color: var(--ink-light); text-transform: uppercase; }
+        
+        .activity { border: 1px solid var(--ink-faint); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .activity:hover { border-color: var(--ink); }
+        .activity.sel { border-color: var(--ink); background: var(--bg); }
+        .activity-icon { width: 44px; height: 44px; }
+        .activity-info { flex: 1; }
+        .activity-info h4 { font-size: 13px; font-weight: 500; }
+        .activity-info p { font-size: 11px; color: var(--ink-light); }
+        .activity-watts { font-family: 'IBM Plex Mono', monospace; font-size: 15px; font-weight: 500; text-align: right; }
+        .activity-watts span { display: block; font-size: 10px; color: var(--ink-light); font-weight: 400; }
+        
+        .fig { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        
+        .walk-body { animation: wBob 0.7s ease-in-out infinite; }
+        @keyframes wBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+        .walk-arm-l { animation: wArmL 0.7s ease-in-out infinite; transform-origin: 22px 18px; }
+        .walk-arm-r { animation: wArmR 0.7s ease-in-out infinite; transform-origin: 22px 18px; }
+        @keyframes wArmL { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(-12deg); } }
+        @keyframes wArmR { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+        .walk-leg-l { animation: wLegL 0.7s ease-in-out infinite; transform-origin: 22px 26px; }
+        .walk-leg-r { animation: wLegR 0.7s ease-in-out infinite; transform-origin: 22px 26px; }
+        @keyframes wLegL { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+        @keyframes wLegR { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(-12deg); } }
+        
+        .run-body { animation: rBob 0.35s ease-in-out infinite; }
+        @keyframes rBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+        .run-arm-l { animation: rArmL 0.35s ease-in-out infinite; transform-origin: 22px 17px; }
+        .run-arm-r { animation: rArmR 0.35s ease-in-out infinite; transform-origin: 22px 17px; }
+        @keyframes rArmL { 0%, 100% { transform: rotate(25deg); } 50% { transform: rotate(-25deg); } }
+        @keyframes rArmR { 0%, 100% { transform: rotate(-25deg); } 50% { transform: rotate(25deg); } }
+        .run-leg-l { animation: rLegL 0.35s ease-in-out infinite; transform-origin: 22px 26px; }
+        .run-leg-r { animation: rLegR 0.35s ease-in-out infinite; transform-origin: 22px 26px; }
+        @keyframes rLegL { 0%, 100% { transform: rotate(-25deg); } 50% { transform: rotate(25deg); } }
+        @keyframes rLegR { 0%, 100% { transform: rotate(25deg); } 50% { transform: rotate(-25deg); } }
+        
+        .cycle-wheel { animation: spin 0.4s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .cycle-wheel-r { transform-origin: 12px 32px; }
+        .cycle-wheel-f { transform-origin: 32px 32px; }
+        
+        .rest-body { animation: breathe 3s ease-in-out infinite; transform-origin: 22px 22px; }
+        @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.02); } }
+        
+        .app-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .app-item { border: 1px solid var(--ink-faint); border-radius: 8px; padding: 10px; text-align: center; cursor: pointer; }
+        .app-item:hover { border-color: var(--ink); }
+        .app-item.sel { background: var(--ink); color: white; }
+        .app-item.sel .fig { stroke: white; }
+        .app-item.sel .app-w { color: rgba(255,255,255,0.7); }
+        .app-item svg { width: 26px; height: 26px; margin-bottom: 4px; }
+        .app-name { font-size: 11px; }
+        .app-w { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--ink-light); }
+        
+        .sim { border: 1px solid var(--ink-faint); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+        .sim h3 { font-size: 13px; font-weight: 500; margin-bottom: 12px; }
+        .slider-row { margin-bottom: 12px; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-light); margin-bottom: 4px; }
+        .slider-label .val { font-family: 'IBM Plex Mono', monospace; color: var(--ink); }
+        input[type="range"] { width: 100%; height: 3px; -webkit-appearance: none; background: var(--ink-faint); border-radius: 2px; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; background: var(--ink); border-radius: 50%; cursor: pointer; }
+        
+        .equiv { background: var(--bg); border-radius: 10px; padding: 14px; text-align: center; margin-top: 12px; }
+        .equiv h4 { font-size: 9px; color: var(--ink-light); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .equiv-visual { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 10px; min-height: 40px; }
+        .equiv-text { font-size: 13px; }
+        
+        .dropdown { border: 1px solid var(--ink-faint); border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+        .dropdown-header { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: white; }
+        .dropdown-header:hover { background: var(--bg); }
+        .dropdown-header h4 { font-size: 13px; font-weight: 500; }
+        .dropdown-header .arrow { font-size: 12px; color: var(--ink-light); transition: transform 0.2s; }
+        .dropdown.open .dropdown-header .arrow { transform: rotate(180deg); }
+        .dropdown-content { display: none; padding: 0 14px 14px; border-top: 1px solid var(--ink-faint); }
+        .dropdown.open .dropdown-content { display: block; }
+        .dropdown-content p { font-size: 12px; color: var(--ink-light); line-height: 1.6; margin-bottom: 8px; }
+        .dropdown-content p:last-child { margin-bottom: 0; }
+        .dropdown-content .stat { font-family: 'IBM Plex Mono', monospace; background: var(--bg); padding: 8px 10px; border-radius: 6px; margin: 8px 0; font-size: 11px; }
+        
+        .province-select { width: 100%; padding: 10px 12px; border: 1px solid var(--ink-faint); border-radius: 8px; font-family: inherit; font-size: 12px; margin-bottom: 12px; background: white; }
+        
+        .source-bar { margin-bottom: 8px; }
+        .source-label { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+        .source-label span:last-child { font-family: 'IBM Plex Mono', monospace; }
+        .source-track { height: 6px; background: var(--ink-faint); border-radius: 3px; overflow: hidden; }
+        .source-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+        .source-fill.hydro { background: #3b82f6; }
+        .source-fill.nuclear { background: #8b5cf6; }
+        .source-fill.gas { background: #f59e0b; }
+        .source-fill.wind { background: #10b981; }
+        .source-fill.solar { background: #fbbf24; }
+        .source-fill.coal { background: #6b7280; }
+        
+        .grid-anim { height: 80px; border: 1px solid var(--ink-faint); border-radius: 8px; margin: 12px 0; position: relative; overflow: hidden; background: white; }
+        .grid-node { position: absolute; width: 6px; height: 6px; background: var(--ink); border-radius: 50%; }
+        .grid-pulse { position: absolute; width: 6px; height: 6px; border: 1px solid var(--ink); border-radius: 50%; animation: gPulse 2s ease-out infinite; }
+        @keyframes gPulse { 0% { width: 6px; height: 6px; opacity: 1; } 100% { width: 30px; height: 30px; opacity: 0; margin: -12px; } }
+        .grid-line-h { position: absolute; height: 1px; background: var(--ink); opacity: 0.15; left: 10%; right: 10%; }
+        .grid-line-v { position: absolute; width: 1px; background: var(--ink); opacity: 0.15; top: 15%; bottom: 15%; }
+        .grid-flow { position: absolute; width: 20px; height: 2px; background: linear-gradient(90deg, transparent, var(--ink), transparent); animation: flowH 2s linear infinite; }
+        @keyframes flowH { 0% { left: 10%; } 100% { left: 80%; } }
+        
+        .scale-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--ink-faint); }
+        .scale-row:last-child { border-bottom: none; }
+        .scale-icon { width: 36px; height: 36px; border: 1px solid var(--ink-faint); border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .scale-icon svg { width: 18px; height: 18px; }
+        .scale-info { flex: 1; }
+        .scale-info h4 { font-size: 12px; font-weight: 500; }
+        .scale-info p { font-size: 10px; color: var(--ink-light); }
+        .scale-val { font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-align: right; }
+        .scale-val .big { font-size: 15px; font-weight: 500; display: block; }
+        
+        .peak-chart { display: flex; align-items: flex-end; justify-content: space-between; height: 60px; padding: 0 10px; margin: 12px 0; }
+        .peak-bar { width: 12px; background: var(--ink-faint); border-radius: 2px 2px 0 0; transition: all 0.3s; }
+        .peak-bar.high { background: var(--ink); }
+        .peak-labels { display: flex; justify-content: space-between; padding: 0 10px; }
+        .peak-labels span { font-size: 9px; color: var(--ink-light); }
+        
+        .source-cite { font-size: 9px; color: var(--ink-light); margin-top: 8px; font-style: italic; }
+        footer { padding: 16px; text-align: center; border-top: 1px solid var(--ink-faint); }
+        footer p { font-size: 10px; color: var(--ink-light); }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header>
+        <h1>Energy Literacy</h1>
+        <p>Understand the invisible energy powering your life</p>
+    </header>
+    
+    <nav class="tabs">
+        <button class="tab active" data-s="basics">Basics</button>
+        <button class="tab" data-s="activities">Activities</button>
+        <button class="tab" data-s="appliances">Appliances</button>
+        <button class="tab" data-s="simulator">Simulator</button>
+        <button class="tab" data-s="grid">Grid Scale</button>
+    </nav>
+    
+    <section class="section active" id="basics">
+        <div class="card">
+            <h3><span class="sym">V</span> Volts</h3>
+            <p>Electrical pressure—the "push" that moves electrons, like water pressure in a pipe.</p>
+            <div class="formula">Standard outlet: 120V (Canada/US) / 220V (EU)</div>
+        </div>
+        <div class="card">
+            <h3><span class="sym">A</span> Amps</h3>
+            <p>The flow rate of electrons—how much electricity moves through a circuit.</p>
+            <div class="formula">Phone charger: ~1-2A • Hair dryer: ~10-15A</div>
+        </div>
+        <div class="card">
+            <h3><span class="sym">W</span> Watts</h3>
+            <p>The rate of energy use. Combines voltage and current to show consumption speed.</p>
+            <div class="formula">Watts = Volts × Amps</div>
+        </div>
+        
+        <div class="power-rel">
+            <h4>Power Relationship</h4>
+            <div class="equation">
+                <div><div class="unit-circle">V</div><div class="unit-label">Volts</div></div>
+                <span class="op">×</span>
+                <div><div class="unit-circle">A</div><div class="unit-label">Amps</div></div>
+                <div class="dots"><span></span><span></span><span></span></div>
+                <div><div class="unit-circle result">W</div><div class="unit-label">Watts</div></div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3><span class="sym">kWh</span> Kilowatt-hours</h3>
+            <p>Energy over time—what your bill measures. 1000W for 1 hour = 1 kWh.</p>
+            <div class="formula">Canadian avg: $0.17-0.19/kWh (varies by province)</div>
+        </div>
+    </section>
+    
+    <section class="section" id="activities">
+        <p style="font-size:11px;color:var(--ink-light);margin-bottom:12px;">Human power output vs electrical equivalents</p>
+        
+        <div class="activity sel" data-w="70">
+            <div class="activity-icon">
+                <svg viewBox="0 0 44 44">
+                    <g class="walk-body"><circle cx="22" cy="10" r="4" class="fig"/><line x1="22" y1="14" x2="22" y2="26" class="fig"/></g>
+                    <line x1="22" y1="18" x2="16" y2="24" class="fig walk-arm-l"/>
+                    <line x1="22" y1="18" x2="28" y2="24" class="fig walk-arm-r"/>
+                    <line x1="22" y1="26" x2="17" y2="36" class="fig walk-leg-l"/>
+                    <line x1="22" y1="26" x2="27" y2="36" class="fig walk-leg-r"/>
+                </svg>
+            </div>
+            <div class="activity-info"><h4>Walking</h4><p>3 mph pace</p></div>
+            <div class="activity-watts">70<span>watts</span></div>
+        </div>
+        
+        <div class="activity" data-w="400">
+            <div class="activity-icon">
+                <svg viewBox="0 0 44 44">
+                    <g class="run-body"><circle cx="22" cy="9" r="4" class="fig"/><line x1="22" y1="13" x2="24" y2="26" class="fig"/></g>
+                    <line x1="23" y1="17" x2="15" y2="21" class="fig run-arm-l"/>
+                    <line x1="23" y1="17" x2="31" y2="23" class="fig run-arm-r"/>
+                    <line x1="24" y1="26" x2="16" y2="37" class="fig run-leg-l"/>
+                    <line x1="24" y1="26" x2="32" y2="37" class="fig run-leg-r"/>
+                </svg>
+            </div>
+            <div class="activity-info"><h4>Running</h4><p>6 mph jog</p></div>
+            <div class="activity-watts">400<span>watts</span></div>
+        </div>
+        
+        <div class="activity" data-w="75">
+            <div class="activity-icon">
+                <svg viewBox="0 0 44 44">
+                    <circle cx="12" cy="32" r="5" class="fig cycle-wheel cycle-wheel-r"/>
+                    <circle cx="32" cy="32" r="5" class="fig cycle-wheel cycle-wheel-f"/>
+                    <path d="M12 32 L22 24 L32 32 M22 24 L22 28 M22 24 L28 20" class="fig"/>
+                    <circle cx="20" cy="14" r="3.5" class="fig"/>
+                    <line x1="20" y1="17.5" x2="22" y2="24" class="fig"/>
+                </svg>
+            </div>
+            <div class="activity-info"><h4>Cycling</h4><p>12 mph casual</p></div>
+            <div class="activity-watts">75<span>watts</span></div>
+        </div>
+        
+        <div class="activity" data-w="100">
+            <div class="activity-icon">
+                <svg viewBox="0 0 44 44">
+                    <g class="rest-body">
+                        <circle cx="22" cy="10" r="4" class="fig"/>
+                        <line x1="22" y1="14" x2="22" y2="26" class="fig"/>
+                        <line x1="22" y1="19" x2="16" y2="25" class="fig"/>
+                        <line x1="22" y1="19" x2="28" y2="25" class="fig"/>
+                        <line x1="22" y1="26" x2="17" y2="37" class="fig"/>
+                        <line x1="22" y1="26" x2="27" y2="37" class="fig"/>
+                    </g>
+                </svg>
+            </div>
+            <div class="activity-info"><h4>Resting</h4><p>Basal metabolism</p></div>
+            <div class="activity-watts">100<span>watts</span></div>
+        </div>
+        
+        <div class="equiv">
+            <h4>Energy Equivalence</h4>
+            <div class="equiv-visual" id="act-equiv"></div>
+            <p class="equiv-text" id="act-text">Equal to <strong>7 LED bulbs</strong> (10W each)</p>
+        </div>
+    </section>
+    
+    <section class="section" id="appliances">
+        <div class="result-box">
+            <div class="num" id="app-w">10</div>
+            <div class="label">watts consumed</div>
+            <div class="breakdown">
+                <div class="breakdown-item"><div class="v" id="app-a">0.08</div><div class="l">Amps</div></div>
+                <div class="breakdown-item"><div class="v" id="app-kwh">0.01</div><div class="l">kWh/hr</div></div>
+                <div class="breakdown-item"><div class="v" id="app-cost">$0.002</div><div class="l">Cost/hr</div></div>
+            </div>
+        </div>
+        <p style="font-size:11px;color:var(--ink-light);margin-bottom:10px;">Select an appliance</p>
+        <div class="app-grid">
+            <div class="app-item sel" data-w="10">
+                <svg viewBox="0 0 26 26"><ellipse cx="13" cy="9" rx="5" ry="7" class="fig"/><rect x="9" y="16" width="8" height="4" rx="1" class="fig"/></svg>
+                <div class="app-name">LED Bulb</div><div class="app-w">10W</div>
+            </div>
+            <div class="app-item" data-w="60">
+                <svg viewBox="0 0 26 26"><ellipse cx="13" cy="8" rx="6" ry="8" class="fig"/><rect x="9" y="16" width="8" height="4" rx="1" class="fig"/></svg>
+                <div class="app-name">Incandescent</div><div class="app-w">60W</div>
+            </div>
+            <div class="app-item" data-w="150">
+                <svg viewBox="0 0 26 26"><rect x="3" y="5" width="20" height="12" rx="1" class="fig"/><line x1="9" y1="17" x2="9" y2="20" class="fig"/><line x1="17" y1="17" x2="17" y2="20" class="fig"/><line x1="6" y1="20" x2="20" y2="20" class="fig"/></svg>
+                <div class="app-name">TV</div><div class="app-w">150W</div>
+            </div>
+            <div class="app-item" data-w="1200">
+                <svg viewBox="0 0 26 26"><ellipse cx="9" cy="13" rx="5" ry="7" class="fig"/><rect x="14" y="10" width="8" height="6" rx="1" class="fig"/></svg>
+                <div class="app-name">Hair Dryer</div><div class="app-w">1200W</div>
+            </div>
+            <div class="app-item" data-w="1500">
+                <svg viewBox="0 0 26 26"><rect x="3" y="7" width="20" height="14" rx="1" class="fig"/><rect x="5" y="9" width="12" height="10" rx="1" class="fig"/><circle cx="20" cy="12" r="1.5" class="fig"/><circle cx="20" cy="17" r="1.5" class="fig"/></svg>
+                <div class="app-name">Microwave</div><div class="app-w">1500W</div>
+            </div>
+            <div class="app-item" data-w="5">
+                <svg viewBox="0 0 26 26"><rect x="7" y="3" width="12" height="20" rx="2" class="fig"/><line x1="11" y1="20" x2="15" y2="20" class="fig"/></svg>
+                <div class="app-name">Phone</div><div class="app-w">5W</div>
+            </div>
+            <div class="app-item" data-w="3000">
+                <svg viewBox="0 0 26 26"><rect x="3" y="7" width="20" height="14" rx="1" class="fig"/><line x1="6" y1="11" x2="20" y2="11" class="fig"/><line x1="6" y1="14" x2="20" y2="14" class="fig"/><line x1="6" y1="17" x2="20" y2="17" class="fig"/></svg>
+                <div class="app-name">AC Unit</div><div class="app-w">3000W</div>
+            </div>
+            <div class="app-item" data-w="100">
+                <svg viewBox="0 0 26 26"><path d="M5 17 L5 7 L21 7 L21 17" class="fig"/><path d="M2 17 L24 17 L22 21 L4 21 Z" class="fig"/></svg>
+                <div class="app-name">Laptop</div><div class="app-w">100W</div>
+            </div>
+        </div>
+    </section>
+    
+    <section class="section" id="simulator">
+        <div class="result-box">
+            <div class="num" id="sim-kwh">7.2</div>
+            <div class="label">kWh per day</div>
+            <div class="breakdown">
+                <div class="breakdown-item"><div class="v" id="sim-daily">$1.37</div><div class="l">Daily</div></div>
+                <div class="breakdown-item"><div class="v" id="sim-month">$41</div><div class="l">Monthly</div></div>
+                <div class="breakdown-item"><div class="v" id="sim-year">$500</div><div class="l">Yearly</div></div>
+            </div>
+        </div>
+        
+        <label style="font-size:11px;color:var(--ink-light);display:block;margin-bottom:6px;">Your Province</label>
+        <select class="province-select" id="prov-select">
+            <option value="0.078">Quebec — $0.078/kWh (Hydro-Québec)</option>
+            <option value="0.099">Manitoba — $0.099/kWh (Manitoba Hydro)</option>
+            <option value="0.127">British Columbia — $0.127/kWh (BC Hydro)</option>
+            <option value="0.151" selected>Ontario — $0.151/kWh (avg TOU)</option>
+            <option value="0.178">New Brunswick — $0.178/kWh (NB Power)</option>
+            <option value="0.183">Saskatchewan — $0.183/kWh (SaskPower)</option>
+            <option value="0.172">PEI — $0.172/kWh (Maritime Electric)</option>
+            <option value="0.180">Nova Scotia — $0.180/kWh (NS Power)</option>
+            <option value="0.258">Alberta — $0.258/kWh (market rate)</option>
+            <option value="0.140">Newfoundland — $0.140/kWh (NL Hydro)</option>
+        </select>
+        
+        <div class="sim">
+            <h3>Daily Energy Calculator</h3>
+            <div class="slider-row">
+                <div class="slider-label"><span>LED Lights</span><span class="val" id="sl-lights">5 × 4hrs</span></div>
+                <input type="range" id="r-lights" min="0" max="20" value="5">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>TV / Monitor</span><span class="val" id="sl-tv">3 hrs</span></div>
+                <input type="range" id="r-tv" min="0" max="12" value="3">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>Computer</span><span class="val" id="sl-pc">6 hrs</span></div>
+                <input type="range" id="r-pc" min="0" max="16" value="6">
+            </div>
+            <div class="slider-row">
+                <div class="slider-label"><span>Air Conditioning</span><span class="val" id="sl-ac">2 hrs</span></div>
+                <input type="range" id="r-ac" min="0" max="24" value="2">
+            </div>
+        </div>
+        
+        <div class="equiv">
+            <h4>Human Equivalent</h4>
+            <div class="equiv-visual" id="sim-equiv"></div>
+            <p class="equiv-text"><strong id="sim-hrs">103</strong> hours of walking</p>
+        </div>
+        
+        <p class="source-cite">Rates from EnergyHub.org, Hydro-Québec 2024 comparison</p>
+    </section>
+    
+    <section class="section" id="grid">
+        <div class="card">
+            <h3>Canada's Power Grid</h3>
+            <p>80% of Canada's electricity comes from non-greenhouse gas emitting sources</p>
+            <div class="grid-anim" id="grid-anim"></div>
+            <div class="scale-row" style="padding-top:0;"><span>National Capacity</span><span style="font-family:'IBM Plex Mono';font-weight:500;">~150 GW</span></div>
+            <div class="scale-row"><span>Annual Generation</span><span style="font-family:'IBM Plex Mono';font-weight:500;">622 TWh</span></div>
+            <div class="scale-row"><span>Homes Served</span><span style="font-family:'IBM Plex Mono';font-weight:500;">~15 million</span></div>
+        </div>
+        
+        <div class="dropdown">
+            <div class="dropdown-header" onclick="this.parentElement.classList.toggle('open')">
+                <h4>🔋 Energy Sources by Province</h4>
+                <span class="arrow">▼</span>
+            </div>
+            <div class="dropdown-content">
+                <p>Canada's electricity mix varies dramatically by province based on geography and natural resources.</p>
+                
+                <label style="font-size:11px;color:var(--ink-light);display:block;margin:10px 0 6px;">Select Province</label>
+                <select class="province-select" id="source-prov" onchange="updateSources()">
+                    <option value="qc">Quebec</option>
+                    <option value="bc">British Columbia</option>
+                    <option value="on" selected>Ontario</option>
+                    <option value="ab">Alberta</option>
+                    <option value="mb">Manitoba</option>
+                    <option value="sk">Saskatchewan</option>
+                    <option value="ns">Nova Scotia</option>
+                    <option value="nb">New Brunswick</option>
+                </select>
+                
+                <div id="source-bars">
+                    </div>
+                
+                <p class="source-cite">Source: Canada Energy Regulator, 2024</p>
+            </div>
+        </div>
+        
+        <div style="margin: 24px 0 12px; border-top: 1px dashed var(--ink-faint); padding-top: 20px;">
+            <h3 style="font-size: 14px; font-weight: 500; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px;">🌍 Global Context</h3>
+        </div>
+
+        <div class="dropdown">
+            <div class="dropdown-header" onclick="this.parentElement.classList.toggle('open')">
+                <h4>🏭 The Power Giants</h4>
+                <span class="arrow">▼</span>
+            </div>
+            <div class="dropdown-content">
+                <p>Canada is big, but let's compare the world's three largest electricity markets. Note the massive scale of China's recent growth.</p>
+                
+                <label style="font-size:11px;color:var(--ink-light);display:block;margin:10px 0 6px;">Select Region</label>
+                <select class="province-select" id="global-select" onchange="updateGlobal()">
+                    <option value="china">China (World's Largest)</option>
+                    <option value="usa">United States</option>
+                    <option value="eu">European Union</option>
+                </select>
+
+                <div id="global-stats" style="margin-top:12px;">
+                    </div>
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <div class="dropdown-header" onclick="this.parentElement.classList.toggle('open')">
+                <h4>⚛️ Nuclear Heavyweights</h4>
+                <span class="arrow">▼</span>
+            </div>
+            <div class="dropdown-content">
+                <p>Nuclear provides stable baseload power without carbon emissions. These regions operate the largest fleets in the world.</p>
+                
+                <div style="margin-top:15px">
+                    <div class="source-label"><span>🇺🇸 United States</span><span>94 Reactors</span></div>
+                    <div class="source-track"><div class="source-fill nuclear" style="width:100%"></div></div>
+                    <p style="font-size:10px;color:var(--ink-light);text-align:right;margin-top:2px;">~97 GW Capacity (Largest Fleet)</p>
+                </div>
+
+                <div style="margin-top:12px">
+                    <div class="source-label"><span>🇫🇷 France</span><span>56 Reactors</span></div>
+                    <div class="source-track"><div class="source-fill nuclear" style="width:61%"></div></div>
+                    <p style="font-size:10px;color:var(--ink-light);text-align:right;margin-top:2px;">~61 GW (70% of country's power)</p>
+                </div>
+
+                <div style="margin-top:12px">
+                    <div class="source-label"><span>🇨🇳 China</span><span>56 Reactors</span></div>
+                    <div class="source-track"><div class="source-fill nuclear" style="width:58%"></div></div>
+                    <p style="font-size:10px;color:var(--ink-light);text-align:right;margin-top:2px;">~54 GW (Building fastest globally)</p>
+                </div>
+
+                <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--ink-faint)">
+                    <div class="source-label"><span>🇨🇦 Canada</span><span>19 Reactors</span></div>
+                    <div class="source-track"><div class="source-fill nuclear" style="width:15%"></div></div>
+                    <p style="font-size:10px;color:var(--ink-light);text-align:right;margin-top:2px;">~13.6 GW (Mostly Ontario)</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="background:var(--ink); color:white;">
+            <h3 style="color:white;"><span class="sym" style="color:white;">🌐</span> Planet Earth</h3>
+            <p style="color:rgba(255,255,255,0.7);">Total human electricity consumption</p>
+            
+            <div class="result-box" style="background:rgba(255,255,255,0.1); margin-top:12px; border:none;">
+                <div class="num" style="font-size:24px; color:white;">~29,500 TWh</div>
+                <div class="label" style="color:rgba(255,255,255,0.6);">Consumed Annually</div>
+            </div>
+
+            <div class="breakdown" style="border-top-color:rgba(255,255,255,0.2);">
+                <div class="breakdown-item">
+                    <div class="v" style="color:white;">30%</div>
+                    <div class="l" style="color:rgba(255,255,255,0.6);">Renewable</div>
+                </div>
+                <div class="breakdown-item">
+                    <div class="v" style="color:white;">10%</div>
+                    <div class="l" style="color:rgba(255,255,255,0.6);">Nuclear</div>
+                </div>
+                <div class="breakdown-item">
+                    <div class="v" style="color:white;">60%</div>
+                    <div class="l" style="color:rgba(255,255,255,0.6);">Fossil</div>
+                </div>
+            </div>
+            <p class="source-cite" style="color:rgba(255,255,255,0.4);">Data: Ember Global Electricity Review 2024</p>
+        </div>
+
+        <div class="dropdown open">
+            <div class="dropdown-header" onclick="this.parentElement.classList.toggle('open')">
+                <h4>⚡ Peak Demand Explained</h4>
+                <span class="arrow">▼</span>
+            </div>
+            <div class="dropdown-content">
+                <p>The grid must match electricity supply to demand <strong>instantly</strong>.</p>
+                <div class="stat">Peak demand can be 40-50% higher than average daily load</div>
+                <div class="peak-chart" id="peak-chart"></div>
+                <div class="peak-labels">
+                    <span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span>
+                </div>
+            </div>
+        </div>
+        
+        <p class="source-cite">Data: Statistics Canada, CER, IESO, Ember Climate (2024)</p>
+    </section>
+    
+    <footer><p>Understanding energy helps us use it wisely</p></footer>
+</div>
+
+<script>
+// Tab navigation
+document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+        document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        document.getElementById(t.dataset.s).classList.add('active');
+    };
+});
+
+// Activity selection
+document.querySelectorAll('.activity').forEach(a => {
+    a.onclick = () => {
+        document.querySelectorAll('.activity').forEach(x => x.classList.remove('sel'));
+        a.classList.add('sel');
+        updateActEquiv(+a.dataset.w);
+    };
+});
+
+function updateActEquiv(w) {
+    const n = Math.round(w / 10);
+    const vis = document.getElementById('act-equiv');
+    let h = '<svg viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="5" r="2.5" class="fig"/><line x1="10" y1="7.5" x2="10" y2="13" class="fig"/><line x1="10" y1="9" x2="7" y2="12" class="fig"/><line x1="10" y1="9" x2="13" y2="12" class="fig"/><line x1="10" y1="13" x2="7" y2="18" class="fig"/><line x1="10" y1="13" x2="13" y2="18" class="fig"/></svg>';
+    h += '<span style="font-family:IBM Plex Mono;color:var(--ink-light);margin:0 4px">=</span>';
+    for (let i = 0; i < Math.min(n, 10); i++) h += '<svg viewBox="0 0 16 22" width="12" height="16"><ellipse cx="8" cy="7" rx="5" ry="6" class="fig"/><rect x="5" y="13" width="6" height="3" rx="1" class="fig"/></svg>';
+    if (n > 10) h += '<span style="font-family:IBM Plex Mono;font-size:11px;margin-left:2px">+' + (n-10) + '</span>';
+    vis.innerHTML = h;
+    document.getElementById('act-text').innerHTML = 'Equal to <strong>' + n + ' LED bulbs</strong> (10W each)';
+}
+updateActEquiv(70);
+
+// Appliance selection
+let currentRate = 0.151;
+document.querySelectorAll('.app-item').forEach(a => {
+    a.onclick = () => {
+        document.querySelectorAll('.app-item').forEach(x => x.classList.remove('sel'));
+        a.classList.add('sel');
+        updateApp(+a.dataset.w);
+    };
+});
+
+function updateApp(w) {
+    document.getElementById('app-w').textContent = w.toLocaleString();
+    document.getElementById('app-a').textContent = (w/120).toFixed(2);
+    document.getElementById('app-kwh').textContent = (w/1000).toFixed(2);
+    document.getElementById('app-cost').textContent = '$' + (w/1000*currentRate).toFixed(3);
+}
+
+document.getElementById('prov-select').onchange = function() {
+    currentRate = parseFloat(this.value);
+    updateSim();
+    const sel = document.querySelector('.app-item.sel');
+    if (sel) updateApp(+sel.dataset.w);
+};
+
+// Simulator
+function updateSim() {
+    const l = +document.getElementById('r-lights').value;
+    const t = +document.getElementById('r-tv').value;
+    const p = +document.getElementById('r-pc').value;
+    const a = +document.getElementById('r-ac').value;
+    document.getElementById('sl-lights').textContent = l + ' × 4hrs';
+    document.getElementById('sl-tv').textContent = t + ' hrs';
+    document.getElementById('sl-pc').textContent = p + ' hrs';
+    document.getElementById('sl-ac').textContent = a + ' hrs';
+    const kwh = (l*10*4 + t*150 + p*100 + a*3000) / 1000;
+    const cost = kwh * currentRate;
+    document.getElementById('sim-kwh').textContent = kwh.toFixed(1);
+    document.getElementById('sim-daily').textContent = '$' + cost.toFixed(2);
+    document.getElementById('sim-month').textContent = '$' + (cost*30).toFixed(0);
+    document.getElementById('sim-year').textContent = '$' + (cost*365).toFixed(0);
+    const hrs = Math.round(kwh*1000/70);
+    document.getElementById('sim-hrs').textContent = hrs;
+    const vis = document.getElementById('sim-equiv');
+    const fc = Math.min(Math.ceil(hrs/20), 8);
+    let h = '';
+    for (let i = 0; i < fc; i++) h += '<svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="5" r="2.5" class="fig"/><line x1="10" y1="7.5" x2="10" y2="13" class="fig"/><line x1="10" y1="9" x2="7" y2="12" class="fig"/><line x1="10" y1="9" x2="13" y2="12" class="fig"/><line x1="10" y1="13" x2="7" y2="18" class="fig"/><line x1="10" y1="13" x2="13" y2="18" class="fig"/></svg>';
+    vis.innerHTML = h;
+}
+['r-lights','r-tv','r-pc','r-ac'].forEach(id => document.getElementById(id).oninput = updateSim);
+updateSim();
+
+// Provincial Energy Sources
+const sourceData = {
+    qc: { hydro: 94, nuclear: 0, gas: 0.5, wind: 4, solar: 0.5, coal: 0, name: 'Quebec' },
+    bc: { hydro: 87, nuclear: 0, gas: 8, wind: 3, solar: 1, coal: 0, name: 'British Columbia' },
+    on: { hydro: 24, nuclear: 55, gas: 10, wind: 8, solar: 3, coal: 0, name: 'Ontario' },
+    ab: { hydro: 3, nuclear: 0, gas: 71, wind: 18, solar: 5, coal: 0, name: 'Alberta' },
+    mb: { hydro: 97, nuclear: 0, gas: 0.5, wind: 2.5, solar: 0, coal: 0, name: 'Manitoba' },
+    sk: { hydro: 14, nuclear: 0, gas: 42, wind: 8, solar: 2, coal: 34, name: 'Saskatchewan' },
+    ns: { hydro: 10, nuclear: 0, gas: 17, wind: 13, solar: 1, coal: 59, name: 'Nova Scotia' },
+    nb: { hydro: 22, nuclear: 35, gas: 18, wind: 6, solar: 1, coal: 18, name: 'New Brunswick' }
+};
+
+function updateSources() {
+    const prov = document.getElementById('source-prov').value;
+    const d = sourceData[prov];
+    const container = document.getElementById('source-bars');
+    const sources = [
+        { key: 'hydro', label: 'Hydroelectric', color: 'hydro' },
+        { key: 'nuclear', label: 'Nuclear', color: 'nuclear' },
+        { key: 'gas', label: 'Natural Gas', color: 'gas' },
+        { key: 'wind', label: 'Wind', color: 'wind' },
+        { key: 'solar', label: 'Solar', color: 'solar' },
+        { key: 'coal', label: 'Coal', color: 'coal' }
+    ];
+    let html = '<p style="margin:10px 0 6px;font-weight:500;">' + d.name + ' Electricity Mix:</p>';
+    sources.forEach(s => {
+        if (d[s.key] > 0) {
+            html += '<div class="source-bar">';
+            html += '<div class="source-label"><span>' + s.label + '</span><span>' + d[s.key] + '%</span></div>';
+            html += '<div class="source-track"><div class="source-fill ' + s.color + '" style="width:' + d[s.key] + '%"></div></div>';
+            html += '</div>';
+        }
+    });
+    container.innerHTML = html;
+}
+updateSources();
+
+// Global Context Logic
+const globalData = {
+    china: { 
+        name: "China", cap: "2,900", gen: "9,400", 
+        mix: [{ l: 'Coal', v: 60, c: 'coal' }, { l: 'Hydro', v: 13, c: 'hydro' }, { l: 'Wind/Solar', v: 22, c: 'wind' }, { l: 'Nuclear', v: 5, c: 'nuclear' }],
+        desc: "World's largest grid. China installs more renewables annually than the rest of the world combined, yet still relies heavily on coal."
+    },
+    usa: { 
+        name: "United States", cap: "1,250", gen: "4,240", 
+        mix: [{ l: 'Gas', v: 43, c: 'gas' }, { l: 'Renewables', v: 21, c: 'wind' }, { l: 'Nuclear', v: 18, c: 'nuclear' }, { l: 'Coal', v: 16, c: 'coal' }],
+        desc: "The US is rapidly replacing coal with natural gas and renewables. It has the world's largest nuclear fleet."
+    },
+    eu: { 
+        name: "European Union", cap: "1,100", gen: "2,700", 
+        mix: [{ l: 'Renewables', v: 44, c: 'wind' }, { l: 'Nuclear', v: 23, c: 'nuclear' }, { l: 'Fossil Fuels', v: 33, c: 'gas' }],
+        desc: "Highly interconnected network. The EU leads the world in share of wind and solar generation."
+    }
+};
+
+function updateGlobal() {
+    const r = document.getElementById('global-select').value;
+    const d = globalData[r];
+    const container = document.getElementById('global-stats');
+    let h = '<div class="scale-row" style="padding-top:0;"><span>Total Capacity</span><span class="scale-val"><span class="big">' + d.cap + '</span> GW</span></div>';
+    h += '<div class="scale-row"><span>Annual Generation</span><span class="scale-val"><span class="big">' + d.gen + '</span> TWh</span></div>';
+    h += '<p style="margin:16px 0 8px; font-size:11px; font-weight:500; color:var(--ink-light);">GENERATION MIX</p>';
+    d.mix.forEach(m => {
+        h += '<div class="source-bar"><div class="source-label"><span>' + m.l + '</span><span>' + m.v + '%</span></div>';
+        h += '<div class="source-track"><div class="source-fill ' + m.c + '" style="width:' + m.v + '%"></div></div></div>';
+    });
+    h += '<div class="card" style="margin-top:16px; background:var(--bg); border:none;"><p style="font-style:italic;">' + d.desc + '</p></div>';
+    container.innerHTML = h;
+}
+updateGlobal();
+
+// Peak Demand Chart
+const peakData = [25,22,20,18,17,18,25,40,55,60,65,70,75,78,80,82,90,100,95,85,70,55,40,30];
+const peakChart = document.getElementById('peak-chart');
+let peakHtml = '';
+peakData.forEach((v, i) => {
+    const isHigh = i >= 16 && i <= 20;
+    peakHtml += '<div class="peak-bar' + (isHigh ? ' high' : '') + '" style="height:' + v + '%"></div>';
+});
+peakChart.innerHTML = peakHtml;
+
+// Grid Animation
+const ga = document.getElementById('grid-anim');
+if (ga) {
+    const nodes = [{x:15,y:20},{x:40,y:20},{x:65,y:20},{x:90,y:20},{x:15,y:50},{x:40,y:50},{x:65,y:50},{x:90,y:50}];
+    let h = '<div class="grid-line-h" style="top:20px;"></div><div class="grid-line-h" style="top:50px;"></div>';
+    nodes.forEach(n => { h += '<div class="grid-line-v" style="left:' + n.x + '%;"></div>'; });
+    nodes.forEach((n, i) => {
+        h += '<div class="grid-node" style="left:' + n.x + '%;top:' + n.y + 'px;transform:translate(-50%,-50%)"></div>';
+        if (i % 2 === 0) h += '<div class="grid-pulse" style="left:' + n.x + '%;top:' + n.y + 'px;transform:translate(-50%,-50%);animation-delay:' + (i*0.4) + 's"></div>';
+    });
+    h += '<div class="grid-flow" style="top:19px;animation-delay:0s;"></div><div class="grid-flow" style="top:49px;animation-delay:1s;"></div>';
+    ga.innerHTML = h;
+}
+</script>
+</body>
+</html>
